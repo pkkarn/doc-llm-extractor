@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Session {
+  id          String       @id @default(uuid())
+  createdAt   DateTime     @default(now()) @map("created_at")
+  extractions Extraction[]
+  jobs        Job[]
+  validations Validation[]
+
+  @@map("sessions")
+}
+
+model Extraction {
+  id               String   @id @default(uuid())
+  sessionId        String   @map("session_id")
+  fileName         String   @map("file_name")
+  fileHash         String   @map("file_hash")
+  documentType     String?  @map("document_type")
+  applicableRole   String?  @map("applicable_role")
+  confidence       String?
+  holderName       String?  @map("holder_name")
+  dateOfBirth      String?  @map("date_of_birth")
+  sirbNumber       String?  @map("sirb_number")
+  passportNumber   String?  @map("passport_number")
+  fieldsJson       String?  @map("fields_json")
+  validityJson     String?  @map("validity_json")
+  medicalDataJson  String?  @map("medical_data_json")
+  flagsJson        String?  @map("flags_json")
+  isExpired        Boolean  @default(false) @map("is_expired")
+  summary          String?
+  rawLlmResponse   String?  @map("raw_llm_response")
+  processingTimeMs Int?     @map("processing_time_ms")
+  status           String   @default("COMPLETE")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  session Session @relation(fields: [sessionId], references: [id])
+  jobs    Job[]
+
+  @@map("extractions")
+}
+
+model Job {
+  id           String    @id @default(uuid())
+  sessionId    String?   @map("session_id")
+  extractionId String?   @map("extraction_id")
+  status       String    @default("QUEUED")
+  errorCode    String?   @map("error_code")
+  errorMessage String?   @map("error_message")
+  queuedAt     DateTime  @default(now()) @map("queued_at")
+  startedAt    DateTime? @map("started_at")
+  completedAt  DateTime? @map("completed_at")
+
+  session    Session?    @relation(fields: [sessionId], references: [id])
+  extraction Extraction? @relation(fields: [extractionId], references: [id])
+
+  @@map("jobs")
+}
+
+model Validation {
+  id         String   @id @default(uuid())
+  sessionId  String   @map("session_id")
+  resultJson String   @map("result_json")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  session Session @relation(fields: [sessionId], references: [id])
+
+  @@map("validations")
+}
